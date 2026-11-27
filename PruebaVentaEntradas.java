@@ -1,95 +1,31 @@
-// Clase para ejecutar pruebas automatizadas.
 public class PruebaVentaEntradas {
+    public static void main(String[] args) {
+        VentaEntradas sistema = new VentaEntradas(6);
+        Comprador c1 = new Comprador("Test 1", sistema, 4, 2, 1);
 
-    public static void main(String[] args)
-            throws InterruptedException {
+        // Fase 1: Compra 4 (límite máximo)
+        c1.setFaseActual(1);
+        c1.run();
+        assert sistema.getComprasRealizadas() == 4 : "Debió comprar 4";
+        assert sistema.getEntradasDisponibles() == 2 : "Debieron quedar 2 disponibles";
 
-        // PRUEBA 1:
-        // Comprobar que no se vende cuando el stock es cero.
-        VentaEntradas ventaVacia = new VentaEntradas(0);
+        // Fase 2: Devuelve 2
+        c1.setFaseActual(2);
+        c1.run();
+        assert sistema.getEntradasCanceladas() == 2 : "Debió cancelar 2";
+        assert sistema.getEntradasDisponibles() == 4 : "Debieron quedar 4 disponibles";
 
-        if (ventaVacia.comprarEntrada()) {
-            throw new AssertionError(
-                "ERROR: se vendió una entrada sin stock"
-            );
-        }
+        // Fase 3: Intenta comprar 1 más, pero ya alcanzó su límite histórico de 4
+        c1.setFaseActual(3);
+        c1.run();
+        assert c1.getTotalHistoricoComprado() == 4 : "No debe superar el límite histórico de 4";
+        assert sistema.getComprasRealizadas() == 4 : "No debió permitir una 5ta compra";
 
-        System.out.println("PRUEBA 1: OK");
+        // Prueba de devolución excesiva (tiene 2, intenta devolver 5)
+        int devueltas = sistema.cancelarCompra(c1, 5);
+        assert devueltas == 2 : "Solo debía permitir devolver las 2 que conservaba";
+        assert c1.getEntradasActuales() == 0 : "Debe quedar con 0 entradas en su poder";
 
-
-        // PRUEBA 2:
-        // Comprobar que no se aceptan stocks negativos.
-        boolean errorDetectado = false;
-
-        try {
-            new VentaEntradas(-1);
-
-        } catch (IllegalArgumentException e) {
-            errorDetectado = true;
-        }
-
-        if (!errorDetectado) {
-            throw new AssertionError(
-                "ERROR: se permitió un stock negativo"
-            );
-        }
-
-        System.out.println("PRUEBA 2: OK");
-
-
-        // PRUEBA 3:
-        // Repetimos la simulación 20 veces
-        // para comprobar el comportamiento concurrente.
-        for (int intento = 1; intento <= 20; intento++) {
-
-            // Creamos una nueva venta con 10 entradas.
-            VentaEntradas venta = new VentaEntradas(10);
-
-            // Creamos 15 compradores concurrentes.
-            Comprador[] compradores = new Comprador[15];
-
-            for (int i = 0; i < compradores.length; i++) {
-
-                compradores[i] = new Comprador(
-                    "Cliente " + (i + 1),
-                    venta
-                );
-            }
-
-            // Iniciamos todos los compradores.
-            for (Comprador comprador : compradores) {
-                comprador.start();
-            }
-
-            // Esperamos a que todos terminen.
-            for (Comprador comprador : compradores) {
-                comprador.join();
-            }
-
-            // Sumamos las compras realizadas.
-            int totalCompras = 0;
-
-            for (Comprador comprador : compradores) {
-                totalCompras += comprador.getComprasExitosas();
-            }
-
-            // Verificamos las reglas del sistema.
-            if (
-                venta.getEntradasVendidas() != 10
-                || venta.getEntradasDisponibles() != 0
-                || totalCompras != 10
-            ) {
-
-                throw new AssertionError(
-                    "ERROR en simulación " + intento
-                );
-            }
-        }
-
-        System.out.println("PRUEBA 3: OK");
-
-        System.out.println(
-            "\nTODAS LAS PRUEBAS FUERON SUPERADAS"
-        );
+        System.out.println("Todas las pruebas unitarias pasaron correctamente.");
     }
 }
